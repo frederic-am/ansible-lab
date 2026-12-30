@@ -1,0 +1,98 @@
+---
+- name: Install nftables package
+  ansible.builtin.apt:
+    name: nftables
+    state: present
+    update_cache: true
+
+- name: Remove legacy iptables persistence
+  ansible.builtin.apt:
+    name:
+      - iptables-persistent
+      - netfilter-persistent
+    state: absent
+
+- name: Deploy global IPv4 forwarding config
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-forward.conf
+    content: |
+      net.ipv4.ip_forward=1
+    owner: root
+    group: root
+    mode: "0644"
+  register: proxmox_forwarding_config
+
+- name: Apply IPv4 forwarding config
+  ansible.builtin.command:
+    argv:
+      - sysctl
+      - -p
+      - /etc/sysctl.d/99-forward.conf
+  when: proxmox_forwarding_config.changed
+  changed_when: true
+
+- name: Deploy Proxmox host firewall config
+  ansible.builtin.template:
+    src: host.fw.j2
+    dest: "/etc/pve/nodes/{{ proxmox_node_name }}/host.fw"
+    owner: root
+    group: www-data
+    mode: "0640"
+
+# Après host.fw : les flux autorisés sont en place avant la politique DROP.
+- name: Deploy Proxmox cluster firewall config
+  ansible.builtin.shell:
+    cmd: |
+      printf '%s\n' \
+        '[OPTIONS]' \
+        'enable: 1' \
+        'policy_forward: DROP' \
+        > /etc/pve/firewall/cluster.fw
+  changed_when: true
+
+- name: Ensure nftables configuration directory exists
+  ansible.builtin.file:
+    path: /etc/nftables.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy nftables NAT config
+  ansible.builtin.copy:
+    src: lab-nat.nft
+    dest: /etc/nftables.d/lab-nat.nft
+    owner: root
+    group: root
+    mode: "0640"
+  notify: Reload lab NAT
+
+- name: Validate nftables NAT syntax
+  ansible.builtin.command:
+    argv:
+      - nft
+      - --check
+      - --file
+      - /etc/nftables.d/lab-nat.nft
+  changed_when: false
+
+- name: Deploy lab NAT systemd unit
+  ansible.builtin.copy:
+    src: lab-nat.service
+    dest: /etc/systemd/system/lab-nat.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd configuration
+    - Reload lab NAT
+
+- name: Reload systemd configuration
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Enable and start lab NAT service
+  ansible.builtin.systemd:
+    name: lab-nat.service
+    enabled: true
+    state: started

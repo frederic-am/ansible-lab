@@ -1,0 +1,15 @@
+[Unit]
+Description=NAT nftables du lab
+After=network-pre.target
+Before=network.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=-/usr/sbin/nft delete table ip lab_nat
+ExecStart=/usr/sbin/nft -f /etc/nftables.d/lab-nat.nft
+ExecReload=/bin/sh -c '/usr/sbin/nft delete table ip lab_nat && /usr/sbin/nft -f /etc/nftables.d/lab-nat.nft'
+ExecStop=/usr/sbin/nft delete table ip lab_nat
+
+[Install]
+WantedBy=multi-user.target

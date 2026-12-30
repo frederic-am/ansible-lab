@@ -1,0 +1,15 @@
+env: dev
+domain: farnet.tech
+backup_server_ip: 10.35.0.13
+
+timezone: Europe/Paris
+
+## CONNEXION SSH
+# Toutes les machines du lab sont jointes en passant par le bastion.
+# admin_user et bastion_lan_ip sont définis dans local.yml (non versionné).
+ansible_ssh_common_args: "-o ProxyJump={{ admin_user }}@{{ bastion_lan_ip }}"
+
+## DATADIR
+app_data_dir: /srv/docker
+
+backup_server: ct-backup-01

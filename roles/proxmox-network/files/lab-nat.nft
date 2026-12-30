@@ -1,0 +1,12 @@
+#!/usr/sbin/nft -f
+# NAT du lab vers Internet via vmbr0.
+# Ne pas faire de "flush ruleset" : cette table est indépendante de Proxmox.
+
+table ip lab_nat {
+    chain postrouting {
+        type nat hook postrouting priority srcnat; policy accept;
+
+        # Lab -> Internet
+        ip saddr 10.35.0.0/16 oifname "vmbr0" masquerade
+    }
+}

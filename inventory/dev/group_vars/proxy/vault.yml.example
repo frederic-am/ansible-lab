@@ -1,0 +1,7 @@
+# Copier ce fichier en vault.yml, renseigner les valeurs, puis chiffrer :
+# ansible-vault encrypt inventory/dev/group_vars/proxy/vault.yml
+
+vault_letsencrypt_email: "admin@example.com"
+
+# Ligne générée avec : htpasswd -nB utilisateur
+vault_traefik_basic_auth: "utilisateur:empreinte"

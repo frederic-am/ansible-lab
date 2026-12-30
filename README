@@ -1,0 +1,21 @@
+# Objectif
+Déploiement automatisé du lab Linux (bastion, bkup, app, proxy, monitoring)
+
+# Préparer
+1. Installer les dépendances :
+   ansible-galaxy install -r requirements.yml
+
+2. Copier les fichiers d'exemple et adapter les valeurs :
+   inventory/dev/group_vars/all/local.yml.example   -> local.yml
+   inventory/dev/group_vars/apps/vault.yml.example  -> vault.yml
+   inventory/dev/group_vars/proxy/vault.yml.example -> vault.yml
+
+3. Mettre le mot de passe Ansible Vault dans .vault_pass, puis chiffrer les vault.yml :
+   ansible-vault encrypt inventory/dev/group_vars/*/vault.yml
+
+# Lancer
+ansible-playbook playbooks/site.yml
+
+# Hôte Proxmox
+Le playbook proxmox.yml remplace toute la configuration réseau et le pare-feu de l'hôte.
+Il est ignoré tant que proxmox_dedicated_host vaut false dans local.yml.

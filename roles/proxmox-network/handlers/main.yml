@@ -1,0 +1,9 @@
+---
+- name: Reload systemd configuration
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Reload lab NAT
+  ansible.builtin.systemd:
+    name: lab-nat.service
+    state: reloaded

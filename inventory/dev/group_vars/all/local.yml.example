@@ -1,0 +1,19 @@
+# Copier ce fichier en local.yml, puis adapter les valeurs.
+# local.yml est ignoré par git.
+
+admin_user: admin
+
+## LAN (adresses d'exemple, RFC 5737)
+lan_network: 192.0.2.0/24
+lan_gateway: 192.0.2.254
+lan_dns_server: 192.0.2.53
+
+## MACHINES JOIGNABLES DEPUIS LE LAN
+proxmox_lan_ip: 192.0.2.10
+bastion_lan_ip: 192.0.2.14
+
+## PROXMOX
+# Passer à true uniquement si l'hôte Proxmox est réservé au lab :
+# les rôles proxmox-host-network et proxmox-network remplacent
+# toute la configuration réseau et le pare-feu de l'hôte.
+proxmox_dedicated_host: false

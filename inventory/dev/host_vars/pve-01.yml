@@ -1,0 +1,14 @@
+# Nom du nœud dans Proxmox (dossier /etc/pve/nodes/<nom>)
+proxmox_node_name: pve
+
+# Les valeurs du LAN viennent de group_vars/all/local.yml
+proxmox_vmbr0_address: "{{ proxmox_lan_ip }}/{{ lan_network.split('/') | last }}"
+proxmox_vmbr0_gateway: "{{ lan_gateway }}"
+
+proxmox_vmbr2_ip_forward: false
+
+proxmox_vmbr2_10_address: 10.35.10.1/24
+proxmox_vmbr2_20_address: 10.35.20.1/24
+proxmox_vmbr2_30_address: 10.35.30.1/24
+proxmox_vmbr2_40_address: 10.35.40.1/24
+proxmox_vmbr2_50_address: 10.35.50.1/24

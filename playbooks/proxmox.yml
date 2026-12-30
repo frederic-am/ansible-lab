@@ -1,0 +1,11 @@
+# Ces deux rôles remplacent toute la configuration réseau et le pare-feu de l'hôte.
+# Ils ne s'exécutent que si proxmox_dedicated_host vaut true (voir local.yml.example).
+- hosts: proxmox
+  become: true
+  roles:
+    - role: proxmox-host-network
+      tags: proxmox-host-network
+      when: proxmox_dedicated_host | default(false) | bool
+    - role: proxmox-network
+      tags: proxmox-network
+      when: proxmox_dedicated_host | default(false) | bool

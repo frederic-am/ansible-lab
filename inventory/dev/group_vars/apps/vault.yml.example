@@ -1,0 +1,4 @@
+# Copier ce fichier en vault.yml, renseigner la valeur, puis chiffrer :
+# ansible-vault encrypt inventory/dev/group_vars/apps/vault.yml
+
+vault_gitea_db_password: "changer-moi"

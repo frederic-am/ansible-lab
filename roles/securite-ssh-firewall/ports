@@ -1,0 +1,61 @@
+# Ports ouverts par machine
+
+Cartographie cible des ports entrants, machine par machine.
+Les flux entre VLAN sont décrits dans `roles/proxmox-network/README.md`.
+
+Principe : tout refuser en entrée, puis n'ouvrir que les ports listés ici.
+
+## Hôte Proxmox (`pve-01`)
+
+| Port     | Source | Usage             |
+| -------- | ------ | ----------------- |
+| 22/tcp   | LAN    | SSH               |
+| 8006/tcp | LAN    | Interface Proxmox |
+
+## `ct-bastion-01`
+
+| Port   | Source | Usage |
+| ------ | ------ | ----- |
+| 22/tcp | LAN    | SSH   |
+
+## `vm-proxy-01`
+
+| Port      | Source        | Usage            |
+| --------- | ------------- | ---------------- |
+| 22/tcp    | Bastion       | SSH              |
+| 80/tcp    | Internet      | HTTP             |
+| 443/tcp   | Internet      | HTTPS            |
+| 8082/tcp  | vm-monitor-01 | Métriques Traefik |
+| 9100/tcp  | vm-monitor-01 | Node Exporter    |
+| 18080/tcp | vm-monitor-01 | cAdvisor         |
+
+## `vm-app-01`
+
+| Port      | Source        | Usage         |
+| --------- | ------------- | ------------- |
+| 22/tcp    | Bastion       | SSH           |
+| 873/tcp   | ct-backup-01  | rsync         |
+| 3000/tcp  | vm-proxy-01   | Gitea         |
+| 9100/tcp  | vm-monitor-01 | Node Exporter |
+| 18080/tcp | vm-monitor-01 | cAdvisor      |
+
+## `vm-monitor-01`
+
+| Port     | Source      | Usage      |
+| -------- | ----------- | ---------- |
+| 22/tcp   | Bastion     | SSH        |
+| 3000/tcp | vm-proxy-01 | Grafana    |
+| 9090/tcp | vm-proxy-01 | Prometheus |
+
+## `ct-backup-01`
+
+| Port     | Source        | Usage         |
+| -------- | ------------- | ------------- |
+| 22/tcp   | Bastion       | SSH           |
+| 9100/tcp | vm-monitor-01 | Node Exporter |
+
+## Machines Windows (VLAN 50)
+
+| Port     | Source  | Usage             |
+| -------- | ------- | ----------------- |
+| 3389/tcp | Bastion | Bureau à distance |

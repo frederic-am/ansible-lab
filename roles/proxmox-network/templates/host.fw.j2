@@ -1,0 +1,65 @@
+# Pare-feu de l'hôte Proxmox, géré par Ansible.
+# La politique de transfert par défaut est DROP (voir cluster.fw) :
+# seuls les flux listés ici sont autorisés entre les VLAN.
+[OPTIONS]
+
+enable: 1
+nftables: 1
+
+[RULES]
+
+#--------------------------------------------------------
+# HOTE PROXMOX
+#--------------------------------------------------------
+
+# Administration depuis le LAN uniquement
+IN ACCEPT -source {{ lan_network }} -p tcp -dport 22 -log nolog # SSH
+IN ACCEPT -source {{ lan_network }} -p tcp -dport 8006 -log nolog # Interface web
+IN ACCEPT -source {{ lan_network }} -p icmp -log nolog # Ping depuis le LAN
+
+#--------------------------------------------------------
+# ICMP
+#--------------------------------------------------------
+
+FORWARD ACCEPT -source {{ lan_network }} -dest 10.35.0.0/16 -p icmp -log nolog # LAN -> lab : ping
+FORWARD ACCEPT -source 10.35.0.0/16 -dest 10.35.0.0/16 -p icmp -log nolog # VLAN lab -> VLAN lab : ping
+FORWARD ACCEPT -source 10.35.0.0/16 -dest {{ lan_network }} -p icmp -log nolog # VLAN lab -> LAN : ping
+
+#--------------------------------------------------------
+# FLUX DU LAB
+#--------------------------------------------------------
+
+# VLAN 10 : Bastion -> SSH des services
+FORWARD ACCEPT -source 10.35.10.14/32 -dest 10.35.0.0/16 -p tcp -dport 22 -log nolog # Bastion -> SSH services
+
+# VLAN 10 -> VLAN 50 : Bastion -> machines Windows
+FORWARD ACCEPT -source 10.35.10.14/32 -dest 10.35.50.0/24 -p tcp -dport 3389 -log nolog # Bastion -> Windows RDP
+
+# VLAN 10 -> VLAN 20 : Proxy -> applications
+FORWARD ACCEPT -source 10.35.10.10/32 -dest 10.35.20.10/32 -p tcp -dport 3000 -log nolog # Proxy -> applications
+
+# VLAN 10 -> VLAN 30 : Proxy -> supervision
+FORWARD ACCEPT -source 10.35.10.10/32 -dest 10.35.30.10/32 -p tcp -dport 3000 -log nolog # Proxy -> Grafana
+FORWARD ACCEPT -source 10.35.10.10/32 -dest 10.35.30.10/32 -p tcp -dport 9090 -log nolog # Proxy -> Prometheus
+
+# VLAN 30 : Supervision -> Node Exporter, cAdvisor et Traefik
+FORWARD ACCEPT -source 10.35.30.10/32 -dest 10.35.0.0/16 -p tcp -dport 9100 -log nolog # Supervision -> Node Exporter
+FORWARD ACCEPT -source 10.35.30.10/32 -dest 10.35.0.0/16 -p tcp -dport 18080 -log nolog # Supervision -> cAdvisor
+FORWARD ACCEPT -source 10.35.30.10/32 -dest 10.35.10.10/32 -p tcp -dport 8082 -log nolog # Supervision -> Traefik
+
+# VLAN 40 : Sauvegarde -> applications et proxy
+FORWARD ACCEPT -source 10.35.40.10/32 -dest 10.35.20.10/32 -p tcp -dport 22 -log nolog # Sauvegarde -> applications SSH
+FORWARD ACCEPT -source 10.35.40.10/32 -dest 10.35.20.10/32 -p tcp -dport 873 -log nolog # Sauvegarde -> applications rsync
+FORWARD ACCEPT -source 10.35.40.10/32 -dest 10.35.10.10/32 -p tcp -dport 22 -log nolog # Sauvegarde -> proxy SSH
+FORWARD ACCEPT -source 10.35.40.10/32 -dest 10.35.10.10/32 -p tcp -dport 873 -log nolog # Sauvegarde -> proxy rsync
+
+# VLAN 50 : Serveur AD -> Internet : NTP
+FORWARD ACCEPT -source 10.35.50.10/32 -p udp -dport 123 -log nolog # Serveur AD -> Internet NTP
+
+# Tous les VLAN -> résolveur DNS du LAN
+FORWARD ACCEPT -source 10.35.0.0/16 -dest {{ lan_dns_server }}/32 -p udp -dport 53 -log nolog # Lab -> DNS UDP
+FORWARD ACCEPT -source 10.35.0.0/16 -dest {{ lan_dns_server }}/32 -p tcp -dport 53 -log nolog # Lab -> DNS TCP
+
+# Tous les VLAN -> Internet : HTTP/HTTPS
+FORWARD ACCEPT -source 10.35.0.0/16 -p tcp -dport 80 -log nolog # Lab -> Internet HTTP
+FORWARD ACCEPT -source 10.35.0.0/16 -p tcp -dport 443 -log nolog # Lab -> Internet HTTPS

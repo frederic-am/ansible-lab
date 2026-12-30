@@ -1,0 +1,4 @@
+docker_users:
+  - "{{ admin_user }}"
+
+docker_update_command: docker compose pull && docker compose down --remove-orphans && docker compose up -d
